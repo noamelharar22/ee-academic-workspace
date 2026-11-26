@@ -956,7 +956,24 @@ var DEFAULT_CATS = {
 };
 var DEPT_STYLE = {hue:38, sat:62, tone:'mid'};
 var HUE_POOL = [215,150,275,28,185,325,95,250,300,165,200,10];
-var DEFAULT_SETTINGS = {activeSem:null, dayStart:7, dayEnd:22, showSat:false, hidden:[], courseHue:{}, periods:[], categories:{}};
+/* Bar-Ilan academic calendar, תשפ"ז (2026-27). Source: biu.ac.il academic calendar PDF
+   (luzshulchani27-26.pdf). Used to prefill semester dates in the wizard and as the
+   default list of holidays / no-class periods. Other years must be entered by hand. */
+var ACAD_CAL = {
+  'תשפ"ז': {'א':{start:'2026-10-11', end:'2027-01-17'}, 'ב':{start:'2027-03-01', end:'2027-06-25'}, 'קיץ':{start:'2027-08-15', end:'2027-09-24'}}
+};
+function biuDates(year, inbar){ var c = ACAD_CAL[(year||'').trim()]; return (c && c[inbar]) || null; }
+var BIU_PERIODS = [
+  {id:'biu-hanukkah', name:'חופשת חנוכה', start:'2026-12-04', end:'2026-12-07', kind:'holiday', noAcademic:true},
+  {id:'biu-tevet',    name:'צום י׳ בטבת', start:'2026-12-20', end:'2026-12-20', kind:'holiday', noAcademic:true},
+  {id:'biu-examsA',   name:'בחינות סמסטר א׳', start:'2027-01-18', end:'2027-02-28', kind:'exam', noAcademic:false},
+  {id:'biu-purim',    name:'חופשת פורים', start:'2027-03-22', end:'2027-03-24', kind:'holiday', noAcademic:true},
+  {id:'biu-pesach',   name:'חופשת פסח', start:'2027-04-18', end:'2027-04-30', kind:'holiday', noAcademic:true},
+  {id:'biu-indep',    name:'יום העצמאות', start:'2027-05-12', end:'2027-05-12', kind:'holiday', noAcademic:true},
+  {id:'biu-shavuot',  name:'חופשת שבועות', start:'2027-06-10', end:'2027-06-11', kind:'holiday', noAcademic:true},
+  {id:'biu-examsB',   name:'בחינות סמסטר ב׳', start:'2027-06-27', end:'2027-08-31', kind:'exam', noAcademic:false}
+];
+var DEFAULT_SETTINGS = {activeSem:null, dayStart:7, dayEnd:22, showSat:false, hidden:[], courseHue:{}, periods:BIU_PERIODS, categories:{}};
 
 /* ---------------- state ---------------- */
 var S = {settings:null, sems:{}, events:{}, courses:{}, pages:{}, tasks:{}, sessions:{}, semws:{}, files:{}, gsim:{}, ssim:{}, degree:{}, catalog:{}, loaded:{}, rev:0};
@@ -2859,7 +2876,7 @@ function viewHome(){
   var sem = wsSem(), t = today();
   var h = '<div class="vscroll"><div class="page-in">'+topbar([{label:'בית'}]);
   if (!sem){
-    return h + '<div class="empty"><b>עוד אין סמסטר</b><span>כדי שהקורסים, היומן ומרכז הלמידה יתמלאו, צריך להגדיר סמסטר ומערכת שעות.</span><button class="btn pri" onclick="openSemesters()">הגדרת סמסטר</button></div></div></div>';
+    return h + '<div class="empty"><b>עוד אין סמסטר</b><span>כדי שהקורסים, היומן ומרכז הלמידה יתמלאו, צריך להגדיר סמסטר ומערכת שעות. אפשר גם לטעון סמסטר הדגמה ולראות את האפליקציה מלאה.</span><div class="rowf" style="justify-content:center"><button class="btn pri" onclick="if(window.seedDemo) seedDemo()">טעינת סמסטר הדגמה</button><button class="btn" onclick="openSemesters()">הגדרת סמסטר משלי</button></div></div></div></div>';
   }
   var wk = semWeekNo(t), totalW = Math.floor(diffDays(weekStart(sem.start), weekStart(sem.end))/7)+1;
   var cur = wk && wk.sem.id===sem.id ? wk.n : (t<sem.start ? 0 : totalW);
@@ -4887,7 +4904,7 @@ function nextYear(y){
 function openWizard(){
   var sems = semList(), last = sems[sems.length-1], lt = last ? semTerm(last).n : null, ps = planSpecs();
   var term = lt ? Math.min(8, lt+1) : 1, inbar = term%2 ? 'א' : 'ב', year = last ? (last.inbarSem==='ב' ? nextYear(last.year) : last.year) : CATALOG_YEAR;
-  UI.wz = {step:0, name:'סמסטר '+inbar+'\'', year:year||'', inbar:inbar, term:term, start:'', end:'', specs:ps.specs.slice(), specSrc:ps.src, saveSpecs:false, sel:null, deferred:{}, added:{}, groups:{}, manual:[], manualSlots:{}, cons:clone((settings().constraints)||{days:[], from:null, to:null}), dept:true, updatePlan:false};
+  UI.wz = {step:0, name:'סמסטר '+inbar+'\'', year:year||'', inbar:inbar, term:term, start:(biuDates(year, inbar)||{}).start||'', end:(biuDates(year, inbar)||{}).end||'', specs:ps.specs.slice(), specSrc:ps.src, saveSpecs:false, sel:null, deferred:{}, added:{}, groups:{}, manual:[], manualSlots:{}, cons:clone((settings().constraints)||{days:[], from:null, to:null}), dept:true, updatePlan:false};
   closeSheet(1); wzRender();
 }
 function wzCat(){ return catalogFor(UI.wz.year); }
@@ -4925,6 +4942,12 @@ function wzNext(){
   if (W.step===2) wzInitGroups();
   W.step++; wzRender();
 }
+function wzAutoDates(){
+  var d = biuDates($('wz-year').value, $('wz-inbar').value), s = $('wz-start'), e = $('wz-end'); if (!d || !s || !e) return;
+  var known = {}; Object.keys(ACAD_CAL).forEach(function(y){ Object.keys(ACAD_CAL[y]).forEach(function(k){ known[ACAD_CAL[y][k].start]=1; known[ACAD_CAL[y][k].end]=1; }); });
+  if (!s.value || known[s.value]) s.value = d.start;
+  if (!e.value || known[e.value]) e.value = d.end;
+}
 function wzRead(){
   var W = UI.wz;
   if ($('wz-year')){ W.name = $('wz-name').value.trim() || W.name; W.year = $('wz-year').value.trim(); W.inbar = $('wz-inbar').value; W.term = +$('wz-term').value; W.start = $('wz-start').value; W.end = $('wz-end').value;
@@ -4935,14 +4958,14 @@ function wzRead(){
 }
 function wzStep1(){
   var W = UI.wz, ps = planSpecs();
-  var h = '<div class="form"><label for="wz-year">שנת לימודים</label><input id="wz-year" value="'+esc(W.year)+'" placeholder="למשל: תשפ&quot;ח">'+
-    '<label for="wz-inbar">סמסטר</label><select id="wz-inbar">'+['א','ב','קיץ'].map(function(x){ return '<option '+(x===W.inbar?'selected':'')+' value="'+x+'">'+(x==='קיץ'?'קיץ':'סמסטר '+x+'\'')+'</option>'; }).join('')+'</select>'+
+  var h = '<div class="form"><label for="wz-year">שנת לימודים</label><input id="wz-year" value="'+esc(W.year)+'" placeholder="למשל: תשפ&quot;ח" onchange="wzAutoDates()">'+
+    '<label for="wz-inbar">סמסטר</label><select id="wz-inbar" onchange="wzAutoDates()">'+['א','ב','קיץ'].map(function(x){ return '<option '+(x===W.inbar?'selected':'')+' value="'+x+'">'+(x==='קיץ'?'קיץ':'סמסטר '+x+'\'')+'</option>'; }).join('')+'</select>'+
     '<label for="wz-term">מקום בתוכנית התואר</label><select id="wz-term">'+[1,2,3,4,5,6,7,8].map(function(n){ return '<option value="'+n+'" '+(n===W.term?'selected':'')+'>'+termLabel(n)+' ('+TERM_KEYS[n-1]+'\')</option>'; }).join('')+'</select>'+
     '<label for="wz-name">שם</label><input id="wz-name" value="'+esc(W.name)+'">'+
     '<label for="wz-start">יום לימודים ראשון</label><input type="date" id="wz-start" value="'+esc(W.start)+'">'+
     '<label for="wz-end">יום לימודים אחרון</label><input type="date" id="wz-end" value="'+esc(W.end)+'">'+
     '<label>התמחויות</label><div class="vstack">'+Object.keys(SPECS).map(function(s){ return '<label class="small rowf"><input type="checkbox" class="wz-spec" value="'+s+'" '+(W.specs.indexOf(s)>=0?'checked':'')+'> '+esc(SPECS[s])+'</label>'; }).join('')+'<div class="tiny muted">'+SPEC_SRC[ps.src]+'</div>'+(ps.src!=='confirmed'?'<label class="small rowf"><input type="checkbox" id="wz-savespec" '+(W.saveSpecs?'checked':'')+'> לשמור את ההתמחויות בתוכנית התואר</label>':'')+'</div></div>';
-  h += '<div class="note small" style="margin-top:12px">תאריכי הסמסטר לא נלקחים אוטומטית. בלוח השנה האקדמי של בר־אילן יש את התאריכים המדויקים.</div>';
+  h += '<div class="note small" style="margin-top:12px">בשנת תשפ"ז תאריכי הסמסטר מתמלאים אוטומטית לפי לוח השנה האקדמי של בר־אילן, ואפשר לשנות אותם. בשנים אחרות צריך להזין אותם ידנית.</div>';
   return h;
 }
 function wzRowHtml(r, mode){
@@ -5758,27 +5781,33 @@ boot();
   var DEMO_ID = 'sdemo';
   var TASK_IDS = ['sdemo-t1','sdemo-t2','sdemo-t3'];
   var EVENT_IDS = ['sdemo-e1','sdemo-e2'];
-  var SEM_A = {inbar:'\u05D0', term:1, label:"\u05E1\u05DE\u05E1\u05D8\u05E8 \u05D0' \u00B7 \u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D2\u05DE\u05D4",
-    cids:['83253','83120','83322','83140','83323','83237','83108']};
-  var SEM_B = {inbar:'\u05D1', term:2, label:"\u05E1\u05DE\u05E1\u05D8\u05E8 \u05D1' \u00B7 \u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D2\u05DE\u05D4",
-    cids:['83245','83203','83244','83320','83119','83011','83246']};
+  /* Year 2 of the EE program: term 3 (fall, "סמסטר ג'") and term 4 (spring, "סמסטר ד'"),
+     courses taken from the embedded curriculum's recommended terms. */
+  var SEM_A = {inbar:'א', term:3, label:"סמסטר ג' · הדגמה",
+    cids:['83206','83211','83216','83237','83253','83210','83215']};
+  var SEM_B = {inbar:'ב', term:4, label:"סמסטר ד' · הדגמה",
+    cids:['83245','83203','83207','83244','83246','83204']};
   function hebYear(startY, inbar){
-    var ay = inbar==='\u05D0' ? startY+1 : startY; /* academic year ends */
-    var map = {2026:'\u05EA\u05E9\u05E4"\u05D5', 2027:'\u05EA\u05E9\u05E4"\u05D6', 2028:'\u05EA\u05E9\u05E4"\u05D7', 2029:'\u05EA\u05E9\u05E4"\u05D8', 2030:'\u05EA\u05E9"\u05E6'};
+    var ay = inbar==='א' ? startY+1 : startY; /* academic year ends */
+    var map = {2026:'תשפ"ו', 2027:'תשפ"ז', 2028:'תשפ"ח', 2029:'תשפ"ט', 2030:'תש"צ'};
     return map[ay] || '';
   }
   function demoWindow(){
-    var t = today(), y = +t.slice(0,4), mo = +t.slice(5,7);
-    if (mo>=3 && mo<=7) return {start:y+'-03-08', end:y+'-06-26', spec:SEM_B, year:hebYear(y,'\u05D1')};
-    var sy = (mo>=10) ? y : y-1; /* Oct-Feb: current A; Aug-Sep: upcoming A */
-    if (mo===8 || mo===9) sy = y;
-    return {start:sy+'-10-18', end:(sy+1)+'-02-12', spec:SEM_A, year:hebYear(sy,'\u05D0')};
+    var t = today(), y = +t.slice(0,4), mo = +t.slice(5,7), w;
+    if (mo>=3 && mo<=7) w = {start:y+'-03-08', end:y+'-06-26', spec:SEM_B, year:hebYear(y,'ב')};
+    else { var sy = (mo>=8) ? y : y-1; w = {start:sy+'-10-18', end:(sy+1)+'-02-12', spec:SEM_A, year:hebYear(sy,'א')}; }
+    var d = biuDates(w.year, w.spec.inbar); if (d){ w.start = d.start; w.end = d.end; }  /* official Bar-Ilan dates when known */
+    return w;
   }
-  function firstGroups(cid, inbar){
-    var gs = catalogGroups(cid).filter(function(g){ return g.src!=='manual' && g.slots.length && (!g.sem || g.sem===inbar || g.sem==='\u05E9'); });
-    var byType = {};
-    gs.forEach(function(g){ if (!byType[g.type]) byType[g.type] = g; });
-    return byType;
+  /* pick one group per component (lecture / tutorial / lab) without clashing with what was already picked */
+  function pickGroups(cid, inbar, taken){
+    var gs = catalogGroups(cid).filter(function(g){ return g.src!=='manual' && g.slots.length && (!g.sem || g.sem===inbar); });
+    var byType = {}, order = [];
+    gs.forEach(function(g){ if (!byType[g.type]){ byType[g.type] = []; order.push(g.type); } byType[g.type].push(g); });
+    function clash(g){ return g.slots.some(function(a){ return taken.some(function(b){ return a[0]===b[0] && a[1]<b[2] && b[1]<a[2]; }); }); }
+    var out = {};
+    order.forEach(function(tp){ var g = byType[tp].filter(function(x){ return !clash(x); })[0] || byType[tp][0]; out[tp] = g; g.slots.forEach(function(x){ taken.push(x); }); });
+    return out;
   }
   function seedDemo(){
     if (S.sems[DEMO_ID]) return;
@@ -5789,10 +5818,10 @@ boot();
     var hue = clone(settings().courseHue||{}), usedH = {};
     Object.keys(hue).forEach(function(k){ usedH[hue[k]] = 1; });
     function freeHue(){ for (var i=0;i<HUE_POOL.length;i++){ if (!usedH[HUE_POOL[i]]){ usedH[HUE_POOL[i]]=1; return HUE_POOL[i]; } } return HUE_POOL[0]; }
-    var picked = [];
+    var picked = [], taken = [];
     w.spec.cids.forEach(function(cid){
-      if (picked.length>=4 || !curr(cid)) return;
-      var types = firstGroups(cid, w.spec.inbar), keys = Object.keys(types);
+      if (!curr(cid)) return;
+      var types = pickGroups(cid, w.spec.inbar, taken), keys = Object.keys(types);
       if (!keys.length) return;
       picked.push(cid);
       keys.forEach(function(tp){
@@ -5806,16 +5835,17 @@ boot();
     if (!picked.length){ toast('\u05DC\u05D0 \u05E0\u05DE\u05E6\u05D0\u05D5 \u05E7\u05D1\u05D5\u05E6\u05D5\u05EA \u05DE\u05EA\u05D0\u05D9\u05DE\u05D5\u05EA \u05D1\u05E7\u05D8\u05DC\u05D5\u05D2'); return; }
     saveSem(sem);
     saveSettings({courseHue:hue, activeSem:id});
-    var t0 = today(), c0 = picked[0], c1 = picked[1] || picked[0];
+    var t0 = today(), c0 = picked[0], c1 = picked[1] || picked[0], c2 = picked[2] || picked[0];
     var mk = {semId:id, created:Date.now()};
     saveTask({id:TASK_IDS[0], title:'\u05EA\u05E8\u05D2\u05D9\u05DC \u05D1\u05D9\u05EA 4 \u2014 '+curr(c0).n, courseId:id+'~'+c0, semId:id, type:'assignment', status:'doing', due:addDays(t0,4), notes:'', created:Date.now()});
-    saveTask({id:TASK_IDS[1], title:'\u05D4\u05D2\u05E9\u05EA \u05D3\u05D5"\u05D7 \u05DE\u05E2\u05D1\u05D3\u05D4 \u2014 '+curr(c1).n, courseId:id+'~'+c1, semId:id, type:'submit', status:'todo', due:addDays(t0,9), notes:'', created:Date.now()});
-    saveTask({id:TASK_IDS[2], title:'\u05D7\u05D6\u05E8\u05D4 \u05DC\u05DE\u05D1\u05D7\u05DF \u2014 '+curr(c0).n, courseId:id+'~'+c0, semId:id, type:'review', status:'todo', due:addDays(t0,13), notes:'', created:Date.now()});
+    saveTask({id:TASK_IDS[1], title:'עבודת בית 2 — '+curr(c1).n, courseId:id+'~'+c1, semId:id, type:'assignment', status:'todo', due:addDays(t0,9), notes:'', created:Date.now()});
+    saveTask({id:TASK_IDS[2], title:'חזרה לבוחן אמצע — '+curr(c2).n, courseId:id+'~'+c2, semId:id, type:'review', status:'todo', due:addDays(t0,13), notes:'', created:Date.now()});
     saveEvent({id:EVENT_IDS[0], title:'\u05E4\u05D2\u05D9\u05E9\u05EA \u05E6\u05D5\u05D5\u05EA \u05E4\u05E8\u05D5\u05D9\u05E7\u05D8', cat:'personal', date:addDays(t0,1), s:18*60, e:19*60, allDay:false, loc:'', notes:'', rrule:null, exceptions:{}});
     saveEvent({id:EVENT_IDS[1], title:'\u05D0\u05D9\u05DE\u05D5\u05DF', cat:'personal', date:addDays(t0,3), s:7*60, e:8*60, allDay:false, loc:'', notes:'', rrule:null, exceptions:{}});
     toast('\u05E0\u05D8\u05E2\u05DF \u05E1\u05DE\u05E1\u05D8\u05E8 \u05D4\u05D3\u05D2\u05DE\u05D4 \u05E2\u05DD \u05E7\u05D5\u05E8\u05E1\u05D9\u05DD, \u05DE\u05D8\u05DC\u05D5\u05EA \u05D5\u05D0\u05D9\u05E8\u05D5\u05E2\u05D9\u05DD \u05DC\u05D3\u05D5\u05D2\u05DE\u05D4');
     updateFab();
   }
+  window.seedDemo = function(){ seedDemo(); };
   function removeDemo(){
     TASK_IDS.forEach(function(i){ Store.put('tasks/'+i, null); });
     EVENT_IDS.forEach(function(i){ Store.put('events/'+i, null); });

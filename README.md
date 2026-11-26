@@ -5,15 +5,26 @@ semester planning, weekly timetable with conflict detection, course notebooks,
 task tracking, and grade/GPA simulation. Built as a personal degree-management
 hub and published here as a portfolio project.
 
-**Live demo:** open `index.html`, then click the "טעינת סמסטר הדגמה" (load demo
-semester) button at the bottom-left, or open the page with `?demo=1` to load it
-automatically. The demo seeds a fictional semester built from the real course
-catalog, plus sample tasks and events. One more click removes it.
+**Live demo:** open `index.html` and click "טעינת סמסטר הדגמה" (load demo
+semester), shown in the middle of the empty home screen and at the bottom-left,
+or open the page with `?demo=1` to load it automatically.
+
+The demo loads a realistic second-year semester from the actual EE program:
+semester 3 (fall, e.g. Linear Systems, Complex Functions, Probability, Logic
+Design) or semester 4 (spring, e.g. Signals and Systems, Intro to Circuits),
+depending on today's date. Groups are picked from the real catalog so that no
+two sessions clash, plus sample tasks and personal events. One more click
+removes it.
 
 ## Features
 
 - **Semester wizard** - builds a semester from the degree program: pick courses,
-  pick a group per component (lecture / tutorial / lab), done.
+  pick a group per component (lecture / tutorial / lab), done. For the 2026-27
+  academic year the semester start and end dates are prefilled from the
+  official Bar-Ilan academic calendar.
+- **Academic calendar built in** - Bar-Ilan 2026-27 holidays and exam periods
+  (Hanukkah, Purim, Passover, Shavuot and more) are preloaded, and classes are
+  hidden automatically on no-class days. Editable under Settings.
 - **Weekly calendar** - time-grid week view with a now-line, per-course colors,
   and automatic conflict marking when sessions overlap.
 - **Course pages** - each course gets an overview, rich-text notebooks

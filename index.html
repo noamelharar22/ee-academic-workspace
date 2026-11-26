@@ -5778,7 +5778,7 @@ boot();
    tasks and events) so visitors can explore the app without any personal
    data. Everything is stored only in this browser's localStorage. */
 (function(){
-  var DEMO_ID = 'sdemo';
+  var DEMO_ID = 'sdemo', DEMO_VER = 2; /* bump when the demo content changes: older copies are replaced on load */
   var TASK_IDS = ['sdemo-t1','sdemo-t2','sdemo-t3'];
   var EVENT_IDS = ['sdemo-e1','sdemo-e2'];
   /* Year 2 of the EE program: term 3 (fall, "סמסטר ג'") and term 4 (spring, "סמסטר ד'"),
@@ -5812,7 +5812,7 @@ boot();
   function seedDemo(){
     if (S.sems[DEMO_ID]) return;
     var w = demoWindow(), id = DEMO_ID, from = weekStart(w.start);
-    var sem = {id:id, name:w.spec.label, year:w.year, inbarSem:w.spec.inbar, start:w.start, end:w.end, planTerm:w.spec.term,
+    var sem = {id:id, demoVer:DEMO_VER, name:w.spec.label, year:w.year, inbarSem:w.spec.inbar, start:w.start, end:w.end, planTerm:w.spec.term,
       tracks:{}, groups:{}, weekOv:{}, occ:{}, planned:{}, plan:{deferred:{}}, constraints:{},
       source:'\u05E0\u05EA\u05D5\u05E0\u05D9 \u05D4\u05D3\u05D2\u05DE\u05D4 \u05DC\u05EA\u05D9\u05E7 \u05E2\u05D1\u05D5\u05D3\u05D5\u05EA', created:Date.now()};
     var hue = clone(settings().courseHue||{}), usedH = {};
@@ -5865,6 +5865,13 @@ boot();
   function bootDemo(){
     if (typeof Store==='undefined' || !Store.ready){ setTimeout(bootDemo, 150); return; }
     Store.ready.then(function(){
+      var old = S.sems[DEMO_ID];
+      if (old && old.demoVer!==DEMO_VER){ /* a visitor still has an older demo saved in this browser: replace it */
+        TASK_IDS.forEach(function(i){ Store.put('tasks/'+i, null); });
+        EVENT_IDS.forEach(function(i){ Store.put('events/'+i, null); });
+        Store.put('semesters/'+DEMO_ID, null);
+        seedDemo();
+      }
       updateFab();
       if (/[?&]demo=1/.test(location.search)){
         if (!S.sems[DEMO_ID]) seedDemo();

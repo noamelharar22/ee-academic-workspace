@@ -1,8 +1,9 @@
 # EE Academic Workspace - Degree Hub (Demo)
 
-A single-file, Hebrew (RTL) academic workspace for Electrical Engineering students:
+A single-file, Hebrew (RTL) workspace for Electrical Engineering students:
 semester planning, weekly timetable with conflict detection, course notebooks,
-task tracking, and grade/GPA simulation. Built as a personal degree-management
+task tracking and grade/GPA simulation, plus a general area for job
+applications and interviews, personal lists, projects, goals and trackers. Built as a personal degree-management
 hub and published here as a portfolio project.
 
 **Live demo:** open `index.html` and click "טעינת סמסטר הדגמה" (load demo
@@ -13,8 +14,11 @@ The demo loads a realistic second-year semester from the actual EE program:
 semester 3 (fall, e.g. Linear Systems, Complex Functions, Probability, Logic
 Design) or semester 4 (spring, e.g. Signals and Systems, Intro to Circuits),
 depending on today's date. Groups are picked from the real catalog so that no
-two sessions clash, plus sample tasks and personal events. One more click
-removes it.
+two sessions clash, plus sample tasks and personal events. The general area is
+filled too: a small job-search pipeline (fictional companies and people) with
+an upcoming interview on the calendar, two connections, a to-do list, a
+personal project and a goal. One
+more click removes all of it.
 
 ## Features
 
@@ -33,6 +37,26 @@ removes it.
   dashboard.
 - **Grade simulator** - weighted grade components per course and GPA view
   per semester and for the whole degree.
+- **General area ("כללי")** - a second workspace beside the academic one:
+  - *Jobs and interviews*: application pipeline with customizable stages,
+    table / board views, a per-job timeline, and interviews that sync both
+    ways with calendar events.
+  - *Job-search dashboard*: funnel (found, applied, response, interview,
+    offer), response rate, monthly activity and stage breakdown, filterable
+    by period.
+  - *Companies, connections and CVs*: a company directory built from the
+    jobs (with duplicate-name merging), a list of people who can help
+    (referral, info, interview prep), and CV versions linked to the jobs they
+    were sent to.
+  - *Job-ad capture*: keep the ad text and images with the job, and
+    auto-fill job fields from the ad (AI-assisted in the original version).
+  - *Lists, projects and goals*: simple to-do lists or detailed lists from
+    templates (e.g. shopping with quantities, prices and totals), projects
+    with milestones and progress, and goals linked to projects and tasks.
+  - *Trackers*: user-defined tables with custom fields (including prices),
+    statuses and column totals.
+  - *Task sources*: every task is tagged (studies, personal, work, ...) and
+    the tasks screen can filter by source.
 - **Degree program view** - the full EE curriculum with required/elective roles
   and credit tracking.
 - **Local-first** - no server, no account. All data lives in the browser's
@@ -57,8 +81,12 @@ Any static host works:
 
 ## Limitations (standalone demo)
 
-- **Course file attachments** (PDFs, images per course) relied on server-side
-  storage in the original version and are disabled in this standalone demo.
+- **File attachments** (PDFs, images on courses, tasks, jobs and projects)
+  relied on server-side storage in the original version and are disabled in
+  this standalone demo. Links can still be added. The same applies to
+  uploading CV files and job-ad images.
+- **AI auto-fill of job ads** used Claude inside the original hosted version
+  and is not available here; jobs are filled in manually.
   Calendar, tasks, notes and the grade simulator work fully in the browser.
 - **Some degree-planning tools are not included**: full degree-requirement
   checking and the automatic timetable generator lived in a separate app.
@@ -88,6 +116,10 @@ the original app in the same browser.
 
 ## Screenshots
 
-| Dashboard with demo data | Week view with demo data |
+| Dashboard | Week view |
 | --- | --- |
 | ![Dashboard](screenshots/home.png) | ![Week view](screenshots/week.png) |
+| **General area** | **Job-search dashboard** |
+| ![General area](screenshots/general.png) | ![Job-search dashboard](screenshots/jobs.png) |
+
+All screenshots show the built-in demo data. Company names are fictional.
